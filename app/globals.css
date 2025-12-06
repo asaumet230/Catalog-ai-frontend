@@ -1,0 +1,381 @@
+/* ============================================
+   TAILWIND DIRECTIVES
+   ============================================ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================
+   BASE STYLES & RESET
+   ============================================ */
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+body {
+  font-family: var(--font-lato), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+/* ============================================
+   TYPOGRAPHY
+   ============================================ */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-outfit), sans-serif;
+}
+
+h1 {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+h3 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+h4 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+h5 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+h6 {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* ============================================
+   LAYOUT CONTAINERS
+   ============================================ */
+.container {
+  max-width: 1400px;
+  width: 90%;
+  margin: 0 auto;
+}
+
+.section {
+  max-width: 1200px;
+  width: 85%;
+  margin: 0 auto;
+}
+
+.content-wrapper {
+  max-width: 1000px;
+  width: 80%;
+  margin: 0 auto;
+}
+
+/* ============================================
+   UTILITY CLASSES
+   ============================================ */
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.card-shadow {
+  box-shadow: rgba(99, 99, 99, 0.2) 0px 2px 8px 0px;
+}
+
+.card-shadow-lg {
+  box-shadow: rgba(0, 0, 0, 0.1) 0px 10px 50px;
+}
+
+.glassmorphism {
+  @apply bg-white/5 backdrop-blur-sm border border-white/10;
+}
+
+.glassmorphism-strong {
+  @apply bg-white/5 backdrop-blur-lg border border-white/10;
+}
+
+/* ============================================
+   BUTTONS
+   ============================================ */
+.btn-primary {
+  @apply inline-flex items-center justify-center gap-2 px-6 py-3
+         bg-gradient-to-r from-cyan-500 to-blue-500
+         text-white font-semibold rounded-xl
+         transition-all duration-300
+         hover:shadow-2xl hover:shadow-cyan-500/50
+         disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+.btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 px-6 py-3
+         bg-white text-slate-800 font-semibold rounded-xl
+         border-2 border-slate-400 shadow-sm
+         transition-all duration-300
+         hover:bg-slate-50 hover:border-slate-500 hover:shadow
+         disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+.btn-gradient-orange {
+  @apply inline-flex items-center justify-center gap-2 px-6 py-3
+         bg-gradient-to-r from-orange-500 to-red-500
+         text-white font-semibold rounded-xl
+         transition-all duration-300
+         hover:shadow-2xl hover:shadow-orange-500/50
+         disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+.btn-gradient-emerald {
+  @apply inline-flex items-center justify-center gap-2 px-6 py-3
+         bg-gradient-to-r from-emerald-500 to-teal-500
+         text-white font-semibold rounded-xl
+         transition-all duration-300
+         hover:shadow-2xl hover:shadow-emerald-500/50
+         disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+/* ============================================
+   CARDS
+   ============================================ */
+.card-base {
+  @apply bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6
+         transition-all duration-300;
+}
+
+.card-hover {
+  @apply card-base hover:bg-white/10 cursor-pointer;
+}
+
+.card-feature {
+  @apply card-base hover:bg-white/10 transition-all;
+}
+
+/* ============================================
+   MESSAGES & ALERTS
+   ============================================ */
+.error-message {
+  @apply transition-all duration-200 border rounded-lg text-center
+         text-red-400 border-red-400 bg-red-400/10 py-3 px-4 mt-4;
+}
+
+.success-message {
+  @apply transition-all duration-200 border rounded-lg text-center
+         text-green-400 border-green-400 bg-green-400/10 py-3 px-4 font-semibold;
+}
+
+.warning-message {
+  @apply transition-all duration-200 border rounded-lg text-center
+         text-yellow-400 border-yellow-400 bg-yellow-400/10 py-3 px-4;
+}
+
+.info-message {
+  @apply transition-all duration-200 border rounded-lg text-center
+         text-cyan-400 border-cyan-400 bg-cyan-400/10 py-3 px-4;
+}
+
+/* ============================================
+   FORM ELEMENTS
+   ============================================ */
+.input-base {
+  @apply w-full px-4 py-3 bg-white border border-slate-400 rounded-xl
+         text-slate-900 placeholder:text-slate-500
+         focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent
+         transition-all duration-200;
+}
+
+.label-base {
+  @apply block text-slate-900 font-semibold mb-3;
+}
+
+.file-upload-zone {
+  @apply border-2 border-dashed border-slate-600 rounded-2xl p-12
+         text-center cursor-pointer
+         hover:border-cyan-500 hover:bg-white/5
+         transition-all duration-300;
+}
+
+/* ============================================
+   ANIMATIONS
+   ============================================ */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(6, 182, 212, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(6, 182, 212, 0.6);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.5s ease-in-out;
+}
+
+.animate-slide-in {
+  animation: slideIn 0.3s ease-in-out;
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2s infinite;
+}
+
+/* ============================================
+   GRADIENTS (Backgrounds)
+   ============================================ */
+.gradient-dark {
+  @apply bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900;
+}
+
+.gradient-cyan {
+  @apply bg-gradient-to-r from-cyan-500 to-blue-500;
+}
+
+.gradient-orange {
+  @apply bg-gradient-to-r from-orange-500 to-red-500;
+}
+
+.gradient-emerald {
+  @apply bg-gradient-to-r from-emerald-500 to-teal-500;
+}
+
+/* ============================================
+   LOADING STATES
+   ============================================ */
+.loading-spinner {
+  @apply inline-block h-8 w-8 animate-spin rounded-full
+         border-4 border-solid border-current border-r-transparent
+         align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite];
+}
+
+.skeleton {
+  @apply animate-pulse bg-slate-700 rounded;
+}
+
+/* ============================================
+   RESPONSIVE UTILITIES
+   ============================================ */
+@media (max-width: 768px) {
+  .container {
+    width: 95%;
+  }
+
+  .section {
+    width: 90%;
+  }
+
+  .content-wrapper {
+    width: 90%;
+  }
+
+  h1 {
+    font-size: 2rem;
+  }
+
+  h2 {
+    font-size: 1.75rem;
+  }
+
+  h3 {
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  h1 {
+    font-size: 1.75rem;
+  }
+
+  h2 {
+    font-size: 1.5rem;
+  }
+
+  h3 {
+    font-size: 1.25rem;
+  }
+}
+
+/* ============================================
+   SCROLLBAR STYLING (Optional)
+   ============================================ */
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* ============================================
+   PRINT STYLES
+   ============================================ */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

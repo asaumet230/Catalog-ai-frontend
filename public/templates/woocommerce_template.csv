@@ -1,0 +1,3 @@
+Type	SKU	Name	Published	Visibility in catalog	Tax status	In stock?	Stock	Regular price	Categories	Tags	Images	Short description	Description	Meta: _yoast_wpseo_metadesc
+simple	SKU-001	Product Name	1	visible	taxable	1	100	99.99	Category > Subcategory	tag1, tag2	https://example.com/image.jpg
+simple	SKU-002	Another Product	1	visible	taxable	1	50	149.99	Category	tag3	https://example.com/image2.jpg
