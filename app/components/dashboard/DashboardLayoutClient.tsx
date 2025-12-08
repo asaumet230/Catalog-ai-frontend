@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Sidebar } from './sidebar';
 import { MobileHeader, DashboardHeader } from './header';
+import { BackToTopButton } from './BackToTopButton';
 import type { Session } from 'next-auth';
 
 interface DashboardLayoutClientProps {
@@ -34,9 +35,13 @@ export function DashboardLayoutClient({ children, session }: DashboardLayoutClie
         <DashboardHeader session={session} />
 
         {/* Content */}
-        <div className="flex-1 overflow-auto">
+        <div
+          className="flex-1 overflow-auto"
+          data-dashboard-scroll-container
+        >
           {children}
         </div>
+        <BackToTopButton />
       </main>
     </div>
   );

@@ -16,6 +16,12 @@ export type {
   CatalogExport,
 } from './catalog';
 
+// Products
+export type {
+  ProductListItem,
+  ProductStatus,
+} from './product';
+
 // Activity
 export type {
   ActivityType,
@@ -55,3 +61,13 @@ export type {
   UserDashboardData,
   QuickAction,
 } from './user';
+
+// Documentation
+export type {
+  ValidationRule,
+  ColumnSpec,
+  FAQItem,
+  QuickStartStep,
+  TroubleshootingItem,
+  PlatformSpec,
+} from './docs.interface';

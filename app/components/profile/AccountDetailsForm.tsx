@@ -77,7 +77,7 @@ export function AccountDetailsForm({ initialValues }: AccountDetailsFormProps) {
 
       <div className="grid md:grid-cols-2 gap-5">
         <div>
-          <label htmlFor="name" className="label-base">
+          <label htmlFor="name" className="label-base-form">
             Full name
           </label>
           <input id="name" type="text" className="input-base" {...getFieldProps('name')} />
@@ -87,7 +87,7 @@ export function AccountDetailsForm({ initialValues }: AccountDetailsFormProps) {
         </div>
 
         <div>
-          <label htmlFor="email" className="label-base">
+          <label htmlFor="email" className="label-base-form">
             Email
           </label>
           <input
@@ -100,7 +100,7 @@ export function AccountDetailsForm({ initialValues }: AccountDetailsFormProps) {
         </div>
 
         <div>
-          <label htmlFor="company" className="label-base">
+          <label htmlFor="company" className="label-base-form">
             Company
           </label>
           <input id="company" type="text" className="input-base" {...getFieldProps('company')} />
@@ -110,7 +110,7 @@ export function AccountDetailsForm({ initialValues }: AccountDetailsFormProps) {
         </div>
 
         <div>
-          <label htmlFor="phone" className="label-base">
+          <label htmlFor="phone" className="label-base-form">
             Phone
           </label>
           <input id="phone" type="tel" className="input-base" {...getFieldProps('phone')} />
@@ -120,7 +120,7 @@ export function AccountDetailsForm({ initialValues }: AccountDetailsFormProps) {
         </div>
 
         <div>
-          <label htmlFor="timezone" className="label-base">
+          <label htmlFor="timezone" className="label-base-form">
             Time zone
           </label>
           <select id="timezone" className="input-base" {...getFieldProps('timezone')}>
@@ -137,7 +137,7 @@ export function AccountDetailsForm({ initialValues }: AccountDetailsFormProps) {
         </div>
 
         <div>
-          <label htmlFor="website" className="label-base">
+          <label htmlFor="website" className="label-base-form">
             Website
           </label>
           <input id="website" type="url" className="input-base" {...getFieldProps('website')} />

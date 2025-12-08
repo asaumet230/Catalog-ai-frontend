@@ -951,7 +951,7 @@ export const validateProductRow = (
   const basicProduct: ProductData = {
     name: String(rowData.Name || rowData.Title || ''),
     sku: String(rowData.SKU || rowData['Variant SKU'] || ''),
-    price: rowData['Regular price'] || rowData['Variant Price'] || '',
+    price: String(rowData['Regular price'] || rowData['Variant Price'] || ''),
     categories: String(rowData.Categories || rowData.Type || ''),
     tags: String(rowData.Tags || ''),
     type: String(rowData.Type || rowData.Status || ''),

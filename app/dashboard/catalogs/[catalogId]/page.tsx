@@ -17,8 +17,11 @@ import {
   Search,
 } from 'lucide-react';
 import Link from 'next/link';
-import { catalogApiService } from '@/app/services';
+import { catalogApiService, productApiService } from '@/app/services';
 import { downloadCatalogExcel } from '@/app/helpers';
+import type { ProductListItem, ProductStatus } from '@/app/interfaces';
+import { ProductsGrid } from '@/app/components/dashboard/products';
+import { groupVariableProducts, type GroupedProduct } from '@/app/utils/productGrouping';
 
 interface CatalogProduct {
   [key: string]: any;
@@ -73,6 +76,7 @@ export default function CatalogDetailPage() {
   const catalogId = params.catalogId as string;
 
   const [catalog, setCatalog] = useState<CatalogData | null>(null);
+  const [products, setProducts] = useState<ProductListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -80,6 +84,7 @@ export default function CatalogDetailPage() {
   useEffect(() => {
     if (catalogId) {
       fetchCatalog();
+      fetchProducts();
     }
   }, [catalogId]);
 
@@ -103,6 +108,140 @@ export default function CatalogDetailPage() {
     }
   };
 
+  const fetchProducts = async () => {
+    try {
+      console.log('🔍 Fetching products for catalog:', catalogId);
+
+      const response = await productApiService.getProducts({
+        page: 1,
+        limit: 100, // Max limit allowed by backend
+        catalogId: catalogId,
+      });
+
+      if (response?.products) {
+        const normalized = response.products.map((product: any) => ({
+          ...product,
+          updatedAt: product.updatedAt ? new Date(product.updatedAt) : new Date(),
+        }));
+
+        console.log('✅ Products fetched:', normalized.length);
+        console.log('Sample products:', normalized.slice(0, 3).map((p: any) => ({ name: p.name, sku: p.sku })));
+
+        setProducts(normalized);
+      }
+    } catch (err: any) {
+      console.error('Error fetching products:', err);
+    }
+  };
+
+  const normalizeProducts = (products: CatalogProduct[], platform: 'shopify' | 'woocommerce'): ProductListItem[] => {
+    const normalized: ProductListItem[] = [];
+
+    console.log('🔧 Normalizing products:', {
+      platform,
+      totalProducts: products.length,
+      sampleProduct: products[0]
+    });
+
+    products.forEach((product, index) => {
+      const mongoId = product._id?.toString();
+
+      if (platform === 'shopify') {
+        // Para Shopify, expandir todas las variantes
+        const variants = product.variants || [];
+        const baseTitle = product.title || 'Untitled Product';
+        const description = typeof product.body_html === 'string' ? product.body_html : (product.description || '');
+        const baseImageUrl = product.images?.[0]?.src || '';
+        const baseStatus = (product.status || 'active') as ProductStatus;
+
+        if (variants.length > 0) {
+          // Crear un ProductListItem por cada variante
+          variants.forEach((variant: any, variantIndex: number) => {
+            const variantTitle = variant.title && variant.title !== 'Default Title'
+              ? `${baseTitle} - ${variant.title}`
+              : baseTitle;
+
+            normalized.push({
+              id: variant.id?.toString() || `${product.id}-${variantIndex}`,
+              name: variantTitle,
+              sku: variant.sku || 'N/A',
+              price: parseFloat(variant.price || '0'),
+              description,
+              imageUrl: baseImageUrl,
+              catalogId: catalogId,
+              catalogName: catalog?.name || '',
+              platform,
+              status: baseStatus,
+              stock: variant.inventory_quantity,
+              updatedAt: new Date(),
+              productId: mongoId, // Link to parent product
+              raw: { ...product, currentVariant: variant }
+            });
+          });
+        } else {
+          // Sin variantes, crear un solo producto
+          normalized.push({
+            id: product.id?.toString() || `temp-${index}`,
+            name: baseTitle,
+            sku: 'N/A',
+            price: 0,
+            description,
+            imageUrl: baseImageUrl,
+            catalogId: catalogId,
+            catalogName: catalog?.name || '',
+            platform,
+            status: baseStatus,
+            stock: undefined,
+            updatedAt: new Date(),
+            productId: mongoId,
+            raw: product
+          });
+        }
+      } else {
+        // WooCommerce - mantener lógica actual
+        const id = product._id?.toString() || product.id?.toString() || `temp-${index}`;
+        const name = product.name || product.Name || 'Untitled Product';
+        const sku = product.sku || product.SKU || 'N/A';
+        const price = parseFloat(product.price || product['Regular price'] || product['Price'] || '0');
+        const imageUrl = product.images?.[0]?.src || product.images || product['Images'] || '';
+        const stock = product.stock_quantity || product.Stock || undefined;
+        const status = (product.status || 'active') as ProductStatus;
+        const description = product.description || product['Description'] || '';
+
+        if (index < 3) {
+          console.log(`  📦 WooCommerce Product ${index + 1}:`, {
+            name,
+            sku,
+            price,
+            id,
+            hasVariations: !!product.variations,
+            variationsCount: product.variations?.length,
+            rawProduct: product
+          });
+        }
+
+        normalized.push({
+          id,
+          name,
+          sku,
+          price,
+          description,
+          imageUrl,
+          catalogId: catalogId,
+          catalogName: catalog?.name || '',
+          platform,
+          status,
+          stock,
+          updatedAt: new Date(),
+          productId: mongoId,
+          raw: product
+        });
+      }
+    });
+
+    return normalized;
+  };
+
   const handleDownload = () => {
     if (!catalog) return;
 
@@ -113,14 +252,19 @@ export default function CatalogDetailPage() {
     });
   };
 
-  const filteredProducts = catalog?.products.filter(product => {
+  const filteredProducts = products.filter(product => {
     if (!searchQuery) return true;
 
     const searchLower = searchQuery.toLowerCase();
-    return Object.values(product).some(value =>
-      String(value).toLowerCase().includes(searchLower)
+    return (
+      product.name.toLowerCase().includes(searchLower) ||
+      product.sku.toLowerCase().includes(searchLower)
     );
-  }) || [];
+  });
+
+  console.log('🔍 Catalog Detail - Before grouping:', filteredProducts.length, 'products');
+  const groupedProducts = groupVariableProducts(filteredProducts);
+  console.log('✅ Catalog Detail - After grouping:', groupedProducts.length, 'grouped products');
 
   if (loading) {
     return (
@@ -211,7 +355,7 @@ export default function CatalogDetailPage() {
             </div>
             <div>
               <p className="text-sm text-slate-400">Total Products</p>
-              <p className="text-2xl font-bold text-white">{catalog.totalProducts}</p>
+              <p className="text-2xl font-bold text-white">{groupedProducts.length}</p>
             </div>
           </div>
         </div>
@@ -254,7 +398,7 @@ export default function CatalogDetailPage() {
             <Package className="w-5 h-5 text-cyan-400" />
             Products
             <span className="px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-400 text-sm font-medium">
-              {filteredProducts.length}
+              {groupedProducts.length}
             </span>
           </h2>
 
@@ -272,91 +416,20 @@ export default function CatalogDetailPage() {
         </div>
 
         {/* Products Table/Grid */}
-        {filteredProducts.length > 0 ? (
-          <div className="overflow-x-auto">
-            <div className="space-y-3">
-              {filteredProducts.slice(0, 10).map((product, index) => {
-                // Extract product data based on platform structure
-                let title, sku, price, imageUrl;
+        {groupedProducts.length > 0 ? (
+          <div>
+            <ProductsGrid products={groupedProducts} />
 
-                if (catalog.platform === 'shopify') {
-                  // Shopify hierarchical structure (from backend)
-                  title = product.title || 'Untitled Product';
-                  sku = product.variants?.[0]?.sku || 'N/A';
-                  price = product.variants?.[0]?.price || 0;
-                  imageUrl = product.images?.[0]?.src || '';
-                } else {
-                  // WooCommerce flat structure
-                  title = product['Name'] || 'Untitled Product';
-                  sku = product['SKU'] || 'N/A';
-                  price = product['Regular price'] || product['Price'] || 0;
-                  imageUrl = product['Images'] || '';
-                }
-
-                return (
-                  <div
-                    key={index}
-                    className="bg-slate-800/50 rounded-lg p-4 hover:bg-slate-800/70 transition-colors"
-                  >
-                    <div className="flex items-center gap-4">
-                      {/* Product Image */}
-                      <div className="flex-shrink-0">
-                        {imageUrl ? (
-                          <img
-                            src={imageUrl}
-                            alt={title}
-                            className="w-16 h-16 rounded-lg object-cover bg-slate-700"
-                            onError={(e) => {
-                              e.currentTarget.src = '';
-                              e.currentTarget.style.display = 'none';
-                            }}
-                          />
-                        ) : (
-                          <div className="w-16 h-16 rounded-lg bg-slate-700 flex items-center justify-center">
-                            <Package className="w-6 h-6 text-slate-500" />
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Product Info */}
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-white text-xl font-medium truncate">{title}</h3>
-                        <div className="flex items-center gap-4 mt-1 text-sm text-slate-400">
-                          <span>SKU: {sku}</span>
-                          <span>•</span>
-                          <span className="text-cyan-400 font-semibold">
-                            ${typeof price === 'number' ? price.toFixed(2) : price}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* View Details */}
-                      <button
-                        onClick={() => {
-                          // TODO: Open product detail modal
-                          console.log('View product:', product);
-                        }}
-                        className="p-2 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
-                        title="View details"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {filteredProducts.length > 10 && (
-              <div className="mt-6 text-center">
+            {groupedProducts.length > 10 && (
+              <div className="mt-8 text-center">
                 <p className="text-sm text-slate-400">
-                  Showing 10 of {filteredProducts.length} products
+                  Showing all {groupedProducts.length} products
                 </p>
                 <button
                   onClick={handleDownload}
                   className="mt-3 text-cyan-400 hover:text-cyan-300 text-sm font-medium transition-colors"
                 >
-                  Download full catalog to view all products
+                  Download Excel to view raw data
                 </button>
               </div>
             )}

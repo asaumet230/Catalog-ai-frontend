@@ -17,6 +17,7 @@ export default function GenerateCatalogPage() {
   const [jobId, setJobId] = useState<string | null>(null);
   const [processingError, setProcessingError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [catalogName, setCatalogName] = useState('');
 
   const {
     step,
@@ -62,20 +63,22 @@ export default function GenerateCatalogPage() {
     if (step === 2) {
       setFile(null);
       resetParser();
+      setCatalogName('');
     }
     if (step === 3) {
       setJobId(null);
       setProcessingError(null);
     }
-  }, [step, previousStep, setFile, resetParser]);
+  }, [step, previousStep, setFile, resetParser, setCatalogName]);
 
   const handleProcess = useCallback(async () => {
-    if (!parsedProducts || !selectedPlatform) return;
+    if (!parsedProducts || !selectedPlatform || !catalogName.trim()) return;
 
     setIsSubmitting(true);
     setProcessingError(null);
 
     try {
+      const normalizedName = catalogName.trim();
       let dataToSend;
 
       if (selectedPlatform === 'shopify') {
@@ -91,8 +94,8 @@ export default function GenerateCatalogPage() {
 
       // Call appropriate endpoint based on platform
       const response = selectedPlatform === 'woocommerce'
-        ? await catalogApiService.generateWooCommerceCatalog(dataToSend)
-        : await catalogApiService.generateShopifyCatalog(dataToSend);
+        ? await catalogApiService.generateWooCommerceCatalog(dataToSend, normalizedName)
+        : await catalogApiService.generateShopifyCatalog(dataToSend, normalizedName);
 
       setJobId(response.jobId);
       nextStep(); // Move to step 3 (processing)
@@ -102,7 +105,7 @@ export default function GenerateCatalogPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [parsedProducts, selectedPlatform, nextStep]);
+  }, [parsedProducts, selectedPlatform, catalogName, nextStep]);
 
   const handleComplete = useCallback((catalogId: string) => {
     // Navigate to the catalog detail page
@@ -160,6 +163,7 @@ export default function GenerateCatalogPage() {
         <ExcelUploader
           platform={selectedPlatform}
           file={file}
+          catalogName={catalogName}
           isValidating={isValidating}
           validationError={validationError}
           validationSuccess={validationSuccess}
@@ -168,6 +172,7 @@ export default function GenerateCatalogPage() {
           validationErrors={validationErrors}
           validationWarnings={validationWarnings}
           onFileChange={setFile}
+          onCatalogNameChange={setCatalogName}
           onDownloadTemplate={downloadTemplate}
           onProcess={handleProcess}
         />

@@ -222,8 +222,13 @@ h6 {
 }
 
 .label-base {
-  @apply block text-slate-900 font-semibold mb-3;
+  @apply block font-semibold mb-3;
 }
+.label-base-form {
+  @apply block font-semibold mb-3 text-white;
+}
+
+
 
 .file-upload-zone {
   @apply border-2 border-dashed border-slate-600 rounded-2xl p-12

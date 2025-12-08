@@ -24,3 +24,6 @@ export * from './cta';
 
 // Quick Actions
 // export * from './quick-actions'; // TODO: Uncomment when quick-actions components are created
+
+// Utilities
+export { BackToTopButton } from './BackToTopButton';
