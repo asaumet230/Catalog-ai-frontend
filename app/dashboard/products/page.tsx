@@ -46,27 +46,10 @@ export default function ProductsPage() {
           updatedAt: product.updatedAt ? new Date(product.updatedAt) : new Date(),
         }));
 
-        console.log('='.repeat(80));
-        console.log('🚀 PRODUCTS PAGE: Starting grouping process');
-        console.log('📦 Total products received:', normalized.length);
-        console.log('Sample products:', normalized.slice(0, 3).map((p: any) => ({ name: p.name, sku: p.sku })));
-        console.log('='.repeat(80));
-
         setProducts(normalized);
 
         // Group variable products
         const grouped = groupVariableProducts(normalized);
-
-        console.log('='.repeat(80));
-        console.log('✅ PRODUCTS PAGE: Grouping complete');
-        console.log('📊 Grouped products:', grouped.length);
-        console.log('Sample grouped:', grouped.slice(0, 3).map((p: any) => ({
-          name: p.name,
-          sku: p.sku,
-          isParent: p.isParent,
-          variantCount: p.variantCount
-        })));
-        console.log('='.repeat(80));
 
         setGroupedProducts(grouped);
 

@@ -31,6 +31,9 @@ export interface CatalogListItem {
   createdAt: Date;
   updatedAt: Date;
   matchPercentage?: number;
+  description?: string;
+  imageUrl?: string;
+  coverImage?: string;
 }
 
 export interface CatalogFilters {

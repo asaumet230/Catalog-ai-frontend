@@ -2,14 +2,14 @@
 
 import {
   Eye,
-  Edit,
   Download,
   Trash2,
   MoreVertical,
   CheckCircle2,
   Clock,
   AlertCircle,
-  FileText
+  FileText,
+  FolderKanban
 } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useRef, useEffect } from 'react';
@@ -56,10 +56,21 @@ const statusConfig = {
 
 export function CatalogListItem({ catalog, onDelete, onDownload }: CatalogListItemProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [imageError, setImageError] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const config = statusConfig[catalog.status];
   const StatusIcon = config.icon;
+  const coverImage = (catalog.imageUrl && catalog.imageUrl.trim()) ||
+    (catalog.coverImage && catalog.coverImage.trim()) ||
+    '/images/no-image.webp';
+  const description =
+    catalog.description ||
+    `${catalog.platform} catalog created on ${new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    }).format(new Date(catalog.createdAt))}`;
 
   const formattedDate = new Intl.DateTimeFormat('en-US', {
     month: 'short',
@@ -92,29 +103,41 @@ export function CatalogListItem({ catalog, onDelete, onDownload }: CatalogListIt
       )}
 
       <div className="flex items-center justify-between gap-4 mt-3">
-        {/* Left: Catalog Info */}
-        <div className="flex-1 min-w-0 pr-24">
-          <div className="flex items-center gap-3 mb-2">
-            <h3 className="text-lg font-semibold text-white truncate">
-              {catalog.name}
-            </h3>
-            <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${config.bgColor}`}>
-              <StatusIcon className={`w-3.5 h-3.5 ${config.color}`} />
-              <span className={`text-xs font-medium ${config.color}`}>
-                {config.label}
+        {/* Left: Catalog Info with cover */}
+        <div className="flex-1 min-w-0 pr-24 flex gap-4">
+          <div className="w-20 h-20 rounded-xl overflow-hidden bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+            <img
+              src={imageError ? '/images/no-image.webp' : coverImage}
+              alt={catalog.name}
+              className="w-full h-full object-cover"
+              onError={() => setImageError(true)}
+            />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-3 mb-2">
+              <h3 className="text-lg font-semibold text-white truncate">
+                {catalog.name}
+              </h3>
+              <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${config.bgColor}`}>
+                <StatusIcon className={`w-3.5 h-3.5 ${config.color}`} />
+                <span className={`text-xs font-medium ${config.color}`}>
+                  {config.label}
+                </span>
+              </div>
+            </div>
+            <p className="text-sm text-slate-300 line-clamp-2 mb-2">{description}</p>
+            <div className="flex items-center gap-2 text-[11px] sm:text-xs text-slate-300 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-200 font-medium whitespace-nowrap">
+                <span className="text-white">{catalog.productCount}</span>
+                products
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-200 capitalize font-medium whitespace-nowrap">
+                {catalog.platform}
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 font-medium whitespace-nowrap">
+                {formattedDate}
               </span>
             </div>
-          </div>
-
-          <div className="flex items-center gap-4 text-sm text-slate-400">
-            <span className="flex items-center gap-1.5">
-              <span className="font-medium text-white">{catalog.productCount}</span>
-              products
-            </span>
-            <span>•</span>
-            <span>{catalog.platform}</span>
-            <span>•</span>
-            <span>{formattedDate}</span>
           </div>
         </div>
 
@@ -124,43 +147,36 @@ export function CatalogListItem({ catalog, onDelete, onDownload }: CatalogListIt
           <div className="hidden md:flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
             <Link
               href={`/dashboard/catalogs/${catalog.id}`}
-              className="p-2 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
-              title="View details"
+              className="p-2.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
+              aria-label="View catalog"
             >
-              <Eye className="w-4 h-4" />
-            </Link>
-            <Link
-              href={`/dashboard/catalogs/${catalog.id}/edit`}
-              className="p-2 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
-              title="Edit catalog"
-            >
-              <Edit className="w-4 h-4" />
+              <Eye className="w-5 h-5" />
             </Link>
             {catalog.status === 'completed' && onDownload && (
               <button
                 onClick={() => onDownload(catalog.id)}
-                className="p-2 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
-                title="Download catalog"
+                className="p-2.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
+                aria-label="Download catalog"
               >
-                <Download className="w-4 h-4" />
+                <Download className="w-5 h-5" />
               </button>
             )}
             {onDelete && (
               <button
                 onClick={() => onDelete(catalog.id)}
-                className="p-2 rounded-lg hover:bg-red-500/10 text-slate-300 hover:text-red-400 transition-colors"
-                title="Delete catalog"
+                className="p-2.5 rounded-lg hover:bg-red-500/10 text-slate-300 hover:text-red-400 transition-colors"
+                aria-label="Delete catalog"
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="w-5 h-5" />
               </button>
             )}
           </div>
 
-          {/* Menu Button - Mobile & Desktop */}
-          <div className="relative" ref={menuRef}>
+          {/* Menu Button - Mobile only */}
+          <div className="relative md:hidden" ref={menuRef}>
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="p-2 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition-colors md:opacity-0 md:group-hover:opacity-100"
+              className="p-2 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
             >
               <MoreVertical className="w-5 h-5" />
             </button>
@@ -175,14 +191,6 @@ export function CatalogListItem({ catalog, onDelete, onDownload }: CatalogListIt
                 >
                   <Eye className="w-4 h-4" />
                   View Details
-                </Link>
-                <Link
-                  href={`/dashboard/catalogs/${catalog.id}/edit`}
-                  className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-200 hover:bg-white/5 transition-colors"
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  <Edit className="w-4 h-4" />
-                  Edit Catalog
                 </Link>
                 {catalog.status === 'completed' && onDownload && (
                   <button

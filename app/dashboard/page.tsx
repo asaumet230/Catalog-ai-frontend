@@ -23,6 +23,7 @@ async function getDashboardMetrics(token?: string): Promise<DashboardMetrics> {
 
   try {
     const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080';
+
     const response = await fetch(`${backendUrl}/api/dashboard/metrics`, {
       headers: {
         'x-token': token,
@@ -63,7 +64,15 @@ async function getRecentCatalogs(token?: string): Promise<CatalogListItem[]> {
     }
 
     const result = await response.json();
-    return result.catalogs || [];
+    const catalogs = result.catalogs || [];
+    return catalogs.map((catalog: any) => ({
+      ...catalog,
+      id:
+        catalog.id ||
+        catalog._id ||
+        catalog.catalogId ||
+        `catalog-${catalog.name || 'unknown'}-${catalog.createdAt || Math.random()}`,
+    }));
   } catch (error) {
     console.warn('Error fetching catalogs:', error);
     return [];

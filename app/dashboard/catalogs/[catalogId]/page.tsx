@@ -110,7 +110,6 @@ export default function CatalogDetailPage() {
 
   const fetchProducts = async () => {
     try {
-      console.log('🔍 Fetching products for catalog:', catalogId);
 
       const response = await productApiService.getProducts({
         page: 1,
@@ -124,122 +123,11 @@ export default function CatalogDetailPage() {
           updatedAt: product.updatedAt ? new Date(product.updatedAt) : new Date(),
         }));
 
-        console.log('✅ Products fetched:', normalized.length);
-        console.log('Sample products:', normalized.slice(0, 3).map((p: any) => ({ name: p.name, sku: p.sku })));
-
         setProducts(normalized);
       }
     } catch (err: any) {
       console.error('Error fetching products:', err);
     }
-  };
-
-  const normalizeProducts = (products: CatalogProduct[], platform: 'shopify' | 'woocommerce'): ProductListItem[] => {
-    const normalized: ProductListItem[] = [];
-
-    console.log('🔧 Normalizing products:', {
-      platform,
-      totalProducts: products.length,
-      sampleProduct: products[0]
-    });
-
-    products.forEach((product, index) => {
-      const mongoId = product._id?.toString();
-
-      if (platform === 'shopify') {
-        // Para Shopify, expandir todas las variantes
-        const variants = product.variants || [];
-        const baseTitle = product.title || 'Untitled Product';
-        const description = typeof product.body_html === 'string' ? product.body_html : (product.description || '');
-        const baseImageUrl = product.images?.[0]?.src || '';
-        const baseStatus = (product.status || 'active') as ProductStatus;
-
-        if (variants.length > 0) {
-          // Crear un ProductListItem por cada variante
-          variants.forEach((variant: any, variantIndex: number) => {
-            const variantTitle = variant.title && variant.title !== 'Default Title'
-              ? `${baseTitle} - ${variant.title}`
-              : baseTitle;
-
-            normalized.push({
-              id: variant.id?.toString() || `${product.id}-${variantIndex}`,
-              name: variantTitle,
-              sku: variant.sku || 'N/A',
-              price: parseFloat(variant.price || '0'),
-              description,
-              imageUrl: baseImageUrl,
-              catalogId: catalogId,
-              catalogName: catalog?.name || '',
-              platform,
-              status: baseStatus,
-              stock: variant.inventory_quantity,
-              updatedAt: new Date(),
-              productId: mongoId, // Link to parent product
-              raw: { ...product, currentVariant: variant }
-            });
-          });
-        } else {
-          // Sin variantes, crear un solo producto
-          normalized.push({
-            id: product.id?.toString() || `temp-${index}`,
-            name: baseTitle,
-            sku: 'N/A',
-            price: 0,
-            description,
-            imageUrl: baseImageUrl,
-            catalogId: catalogId,
-            catalogName: catalog?.name || '',
-            platform,
-            status: baseStatus,
-            stock: undefined,
-            updatedAt: new Date(),
-            productId: mongoId,
-            raw: product
-          });
-        }
-      } else {
-        // WooCommerce - mantener lógica actual
-        const id = product._id?.toString() || product.id?.toString() || `temp-${index}`;
-        const name = product.name || product.Name || 'Untitled Product';
-        const sku = product.sku || product.SKU || 'N/A';
-        const price = parseFloat(product.price || product['Regular price'] || product['Price'] || '0');
-        const imageUrl = product.images?.[0]?.src || product.images || product['Images'] || '';
-        const stock = product.stock_quantity || product.Stock || undefined;
-        const status = (product.status || 'active') as ProductStatus;
-        const description = product.description || product['Description'] || '';
-
-        if (index < 3) {
-          console.log(`  📦 WooCommerce Product ${index + 1}:`, {
-            name,
-            sku,
-            price,
-            id,
-            hasVariations: !!product.variations,
-            variationsCount: product.variations?.length,
-            rawProduct: product
-          });
-        }
-
-        normalized.push({
-          id,
-          name,
-          sku,
-          price,
-          description,
-          imageUrl,
-          catalogId: catalogId,
-          catalogName: catalog?.name || '',
-          platform,
-          status,
-          stock,
-          updatedAt: new Date(),
-          productId: mongoId,
-          raw: product
-        });
-      }
-    });
-
-    return normalized;
   };
 
   const handleDownload = () => {
@@ -262,9 +150,8 @@ export default function CatalogDetailPage() {
     );
   });
 
-  console.log('🔍 Catalog Detail - Before grouping:', filteredProducts.length, 'products');
   const groupedProducts = groupVariableProducts(filteredProducts);
-  console.log('✅ Catalog Detail - After grouping:', groupedProducts.length, 'grouped products');
+
 
   if (loading) {
     return (

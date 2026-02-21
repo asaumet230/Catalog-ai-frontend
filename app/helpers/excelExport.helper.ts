@@ -155,6 +155,142 @@ interface ExportCatalogOptions {
 }
 
 /**
+ * Flattens nested Shopify products into CSV-style flat rows
+ */
+function flattenShopifyProducts(products: any[]): any[] {
+  const flatProducts: any[] = [];
+
+  products.forEach((product) => {
+    // If product is already flat (has "Handle" key), push as is
+    if (product['Handle']) {
+      flatProducts.push(product);
+      return;
+    }
+
+    const variants = product.variants || [{}];
+    const images = product.images || [];
+    const options = product.options || [];
+
+    variants.forEach((variant: any, variantIndex: number) => {
+      const flatProduct: any = {
+        // Basic product info
+        'Handle': product.handle || '',
+        'Title': product.title || '',
+        'Body (HTML)': product.body_html || '',
+        'Vendor': product.vendor || '',
+        'Product Category': product.product_category || '',
+        'Type': product.product_type || '',
+        'Tags': Array.isArray(product.tags) ? product.tags.join(', ') : (product.tags || ''),
+        'Published': product.status === 'active' ? 'TRUE' : 'FALSE',
+        'Gift Card': product.gift_card ? 'TRUE' : 'FALSE',
+
+        // SEO
+        'SEO Title': product.seo?.title || '',
+        'SEO Description': product.seo?.description || '',
+
+        // Options (up to 3)
+        'Option1 Name': options[0]?.name || '',
+        'Option1 Value': variant.options?.[options[0]?.name] || '',
+        'Option2 Name': options[1]?.name || '',
+        'Option2 Value': variant.options?.[options[1]?.name] || '',
+        'Option3 Name': options[2]?.name || '',
+        'Option3 Value': variant.options?.[options[2]?.name] || '',
+
+        // Variant fields
+        'Variant SKU': variant.sku || '',
+        'Variant Grams': variant.grams || 0,
+        'Variant Inventory Tracker': variant.inventory_tracker || '',
+        'Variant Inventory Qty': variant.inventory_quantity || 0,
+        'Variant Inventory Policy': variant.inventory_policy || 'deny',
+        'Variant Fulfillment Service': variant.fulfillment_service || 'manual',
+        'Variant Price': variant.price || 0,
+        'Variant Compare At Price': variant.compare_at_price || null,
+        'Variant Requires Shipping': variant.requires_shipping ? 'TRUE' : 'FALSE',
+        'Variant Taxable': variant.taxable ? 'TRUE' : 'FALSE',
+        'Variant Barcode': variant.barcode || '',
+        'Variant Weight Unit': variant.weight_unit || '',
+        'Cost per item': variant.cost_per_item || 0,
+
+        // Images (first image for first variant, but check positions)
+        'Image Src': images[variantIndex]?.src || (variantIndex === 0 ? images[0]?.src : '') || '',
+        'Image Position': images[variantIndex]?.position || (variantIndex === 0 ? images[0]?.position : '') || '',
+        'Image Alt Text': images[variantIndex]?.alt || (variantIndex === 0 ? images[0]?.alt : '') || '',
+        'Variant Image': variant.image || '',
+      };
+
+      flatProducts.push(flatProduct);
+    });
+  });
+
+  return flatProducts;
+}
+
+/**
+ * Flattens nested WooCommerce products into CSV-style flat rows
+ */
+function flattenWooCommerceProducts(products: any[]): any[] {
+  const flatProducts: any[] = [];
+
+  products.forEach((product) => {
+    // If product is already flat (has "SKU" and "Type" keys at root), check if it needs simple mapping
+    // But usually WooCommerce export is simpler.
+    // If we have variations array, we must spread them.
+
+    // Parent Product
+    const parentRow: any = {
+      'Type': product.type || 'simple',
+      'SKU': product.sku || product.SKU || '',
+      'Name': product.name || product.Name || '',
+      'Published': product.status === 'publish' ? '1' : '0',
+      'Visibility in catalog': 'visible',
+      'Tax status': product.tax_status || 'taxable',
+      'In stock?': product.stock_status === 'instock' ? '1' : '0',
+      'Stock': product.stock_quantity || '',
+      'Regular price': product.regular_price || product.price || '',
+      'Categories': Array.isArray(product.categories)
+        ? product.categories.map((c: any) => c.name).join(' > ')
+        : (product.categories || ''),
+      'Tags': Array.isArray(product.tags)
+        ? product.tags.map((t: any) => t.name).join(', ')
+        : (product.tags || ''),
+      'Images': Array.isArray(product.images)
+        ? product.images.map((img: any) => img.src).join(', ')
+        : (product.images || ''),
+      'Short description': product.short_description || '',
+      'Description': product.description || '',
+      'Meta description': product.meta_description || '',
+    };
+
+    flatProducts.push(parentRow);
+
+    // Variations
+    if (product.variations && Array.isArray(product.variations) && product.variations.length > 0) {
+      // Update parent type to variable if it has variations
+      parentRow['Type'] = 'variable';
+
+      product.variations.forEach((variation: any) => {
+        const variationRow: any = {
+          'Type': 'variation',
+          'SKU': variation.sku || variation.SKU || '',
+          'Name': `${product.name} - ${variation.attributes?.map((a: any) => a.option).join(', ') || 'Variation'}`,
+          'Published': '1',
+          'Visibility in catalog': 'visible',
+          'Tax status': variation.tax_status || 'taxable',
+          'In stock?': variation.stock_status === 'instock' ? '1' : '0',
+          'Stock': variation.stock_quantity || '',
+          'Regular price': variation.regular_price || variation.price || '',
+          'Images': variation.image?.src || '',
+          'Description': variation.description || '',
+        };
+        flatProducts.push(variationRow);
+      });
+    }
+  });
+
+  return flatProducts;
+}
+
+/**
  * Generates an Excel file from catalog products with Instructions and Examples sheets
  * @param options - Catalog export options
  * @returns Blob containing the Excel file
@@ -169,12 +305,20 @@ export function generateCatalogExcel({ catalogName, platform, products }: Export
 
   const { headers, instructions, examples } = config;
 
+  // Flatten products based on platform
+  let processedProducts = products;
+  if (platformKey === 'shopify') {
+    processedProducts = flattenShopifyProducts(products);
+  } else if (platformKey === 'woocommerce') {
+    processedProducts = flattenWooCommerceProducts(products);
+  }
+
   // Create workbook
   const workbook = XLSX.utils.book_new();
 
   // ========== Sheet 1: Products ==========
   // Map products to rows
-  const rows = products.map((product: any) => {
+  const rows = processedProducts.map((product: any) => {
     return headers.map(header => {
       const value = product[header];
       if (value === null || value === undefined) return '';

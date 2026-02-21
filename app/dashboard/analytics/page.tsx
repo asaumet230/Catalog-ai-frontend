@@ -55,6 +55,8 @@ async function fetchAnalyticsData(token: string): Promise<{ data: AnalyticsData;
       next: { revalidate: 60 } // Cache for 60 seconds
     });
 
+    console.log('Analytics response:', response);
+
     if (!response.ok) {
       console.warn(`Failed to fetch analytics: ${response.status}`);
       return { data: fallbackAnalytics, isFallback: true };

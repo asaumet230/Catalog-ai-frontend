@@ -11,8 +11,6 @@ export interface GroupedProduct extends ProductListItem {
  * Extrae el nombre base de un producto, removiendo sufijos comunes de variantes
  */
 function extractBaseName(name: string): string {
-  console.log(`    🏷️ Extracting base name from: "${name}"`);
-
   let baseName = name.trim();
 
   // Primero intentar detectar el patrón general de Shopify: "Product Name - Variant Title"
@@ -26,12 +24,10 @@ function extractBaseName(name: string): string {
   const parts = name.split(' - ');
   if (parts.length >= 2) {
     const lastPart = parts[parts.length - 1];
-    console.log(`      🔍 Checking last part: "${lastPart}"`);
 
     // Si la última parte parece ser una variante, removela
     if (variantIndicators.test(lastPart)) {
       baseName = parts.slice(0, -1).join(' - ');
-      console.log(`      ✅ Detected variant pattern, base name: "${baseName}"`);
     }
   }
 
@@ -61,13 +57,9 @@ function extractBaseName(name: string): string {
     patterns.forEach((pattern) => {
       const before = baseName;
       baseName = baseName.replace(pattern, '').trim();
-      if (before !== baseName) {
-        console.log(`      🔄 Pattern matched, cleaned: "${baseName}"`);
-      }
     });
   }
 
-  console.log(`      ✨ Final base name: "${baseName}"`);
   return baseName || name;
 }
 
@@ -77,7 +69,6 @@ function extractBaseName(name: string): string {
 function areVariants(product1: ProductListItem, product2: ProductListItem): boolean {
   // Mismo catálogo y plataforma
   if (product1.catalogId !== product2.catalogId || product1.platform !== product2.platform) {
-    console.log(`    ❌ Different catalog or platform`);
     return false;
   }
 
@@ -85,14 +76,10 @@ function areVariants(product1: ProductListItem, product2: ProductListItem): bool
   const baseName1 = extractBaseName(product1.name);
   const baseName2 = extractBaseName(product2.name);
 
-  console.log(`    🔤 Comparing base names: "${baseName1}" vs "${baseName2}"`);
-
   // Si los nombres base son muy similares (al menos 70% de coincidencia)
   const similarity = calculateSimilarity(baseName1, baseName2);
-  console.log(`    📊 Name similarity: ${(similarity * 100).toFixed(1)}%`);
 
   if (similarity < 0.7) {
-    console.log(`    ❌ Similarity too low (< 70%)`);
     return false;
   }
 
@@ -100,10 +87,7 @@ function areVariants(product1: ProductListItem, product2: ProductListItem): bool
   const skuBase1 = product1.sku.split('-')[0].split('_')[0];
   const skuBase2 = product2.sku.split('-')[0].split('_')[0];
 
-  console.log(`    🏷️ Comparing SKU bases: "${skuBase1}" vs "${skuBase2}"`);
-
   const result = skuBase1 === skuBase2 || baseName1 === baseName2;
-  console.log(`    ${result ? '✅' : '❌'} Final result: ${result ? 'ARE VARIANTS' : 'NOT VARIANTS'}`);
 
   return result;
 }
@@ -159,20 +143,10 @@ export function groupVariableProducts(products: ProductListItem[]): GroupedProdu
   const grouped: GroupedProduct[] = [];
   const processedIds = new Set<string>();
 
-  console.log('🔍 Starting product grouping with', products.length, 'products');
-
   products.forEach((product, index) => {
     if (processedIds.has(product.id)) {
-      console.log(`⏭️ Skipping product ${index + 1}: Already processed - ${product.name}`);
       return;
     }
-
-    console.log(`\n📦 Analyzing product ${index + 1}:`, {
-      name: product.name,
-      sku: product.sku,
-      catalogId: product.catalogId,
-      platform: product.platform,
-    });
 
     // Buscar variantes de este producto
     const variants = products.filter(
@@ -181,17 +155,9 @@ export function groupVariableProducts(products: ProductListItem[]): GroupedProdu
           return false;
         }
         const isVariant = areVariants(product, p);
-        if (isVariant) {
-          console.log(`  ✅ Found variant:`, {
-            name: p.name,
-            sku: p.sku,
-          });
-        }
         return isVariant;
       }
     );
-
-    console.log(`  📊 Found ${variants.length} variants`);
 
     if (variants.length > 0) {
       // Es un producto variable
@@ -213,9 +179,6 @@ export function groupVariableProducts(products: ProductListItem[]): GroupedProdu
       // Buscar si algún producto tiene exactamente ese nombre base (sin sufijos)
       const baseProduct = allVariants.find(v => v.name.trim() === baseName) || product;
 
-      console.log(`  🎯 Creating parent product: "${baseName}" with ${variants.length + 1} total variants`);
-      console.log(`     Using product ID: ${baseProduct.id} as base`);
-
       grouped.push({
         ...baseProduct,
         name: baseName,
@@ -227,7 +190,6 @@ export function groupVariableProducts(products: ProductListItem[]): GroupedProdu
     } else {
       // Producto simple
       processedIds.add(product.id);
-      console.log(`  📝 Adding as simple product (no variants found)`);
       grouped.push({
         ...product,
         isParent: false,
@@ -235,6 +197,5 @@ export function groupVariableProducts(products: ProductListItem[]): GroupedProdu
     }
   });
 
-  console.log(`\n✅ Grouping complete: ${grouped.length} grouped items from ${products.length} products`);
   return grouped;
 }
